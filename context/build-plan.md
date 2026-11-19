@@ -25,6 +25,7 @@ Build the complete homepage UI.
 **Logic:**
 
 - Get Started and Start for free → /login if not authenticated, /dashboard if authenticated
+- The landing-page logo links to `/` and remains accessible while authenticated
 
 ---
 
@@ -117,22 +118,25 @@ Wire profile form to InsForge DB.
 
 ### 07 AI Profile Extraction from Resume
 
-Extract from Resume button — GPT-4o reads uploaded PDF and auto-fills profile form fields.
+Extract from Resume button — AI reads uploaded or stored PDF and auto-fills profile form fields.
 
 **UI:**
 
-- Extract from Resume button appears after resume is uploaded
-- Loading state while processing
-- Form fields populate automatically after extraction
-- User reviews and edits if needed before saving
+- Extract from Resume button in ResumePanel (enabled when a new PDF is selected or existing resume exists)
+- Loading state with animated spinner while extracting (button disabled during processing)
+- Prominent review banner (`border-accent/30 bg-accent/10 text-accent`) appears above the profile form after extraction
+- Form fields populate automatically using a smart-merge strategy (never overwriting session email, skipping empty extracted values)
+- User reviews and edits any field before manual save
 
 **Logic:**
 
-- pdf-parse extracts raw text from uploaded PDF buffer
-- If extracted text is empty or too short — return error: "Could not extract text from this PDF. Please try a different file."
-- GPT-4o reads extracted text and returns structured JSON matching all profile field names
-- Form fields populated with extracted data
-- User saves manually after reviewing
+- `POST /api/resume/extract` accepts multipart form-data (`file` for new PDF or `useExisting: "true"` for stored resume from InsForge Storage)
+- `pdf-parse` v2 extracts text server-side; packages `pdf-parse` and `pdfjs-dist` configured in `serverExternalPackages` in `next.config.ts` to prevent worker bundling crashes
+- Validates minimum text length (at least 50 readable characters); rejects flat image/scanned PDFs with helpful error message
+- Google Gemini API (`gemini-flash-latest` with `gemini-2.5-flash-lite` automatic fallback) called via OpenAI-compatible endpoint with `response_format: { type: "json_object" }`
+- Client initializes lazily to prevent module evaluation crashes before environment variables are populated
+- Extracted JSON normalized defensively (phone sanitization, graduation year, years experience, enum matching for authorization, experience level, remote preference, and tone)
+- Client-side fetch uses text-first parsing to prevent unhandled JSON parse crashes on error responses
 
 ---
 

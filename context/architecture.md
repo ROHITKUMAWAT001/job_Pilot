@@ -53,6 +53,7 @@
 │       │   ├── find/route.ts              → Trigger Adzuna job discovery
 │       │   └── research/route.ts          → Trigger company research agent
 │       ├── resume/
+│       │   ├── view/route.ts              → Authenticated current-resume PDF response
 │       │   ├── generate/route.ts          → Generate base resume PDF from profile
 │       │   └── extract/route.ts           → Extract profile data from uploaded resume PDF
 ├── agent/
@@ -189,6 +190,11 @@ New PDF uploaded to InsForge Storage
 URL saved to profiles table
 ```
 
+Current private resumes are opened through `app/api/resume/view/route.ts`.
+The route authenticates the current user, reads their stored resume key, and
+streams the PDF through the authenticated InsForge storage client instead of
+linking directly to the private storage URL.
+
 ---
 
 ## InsForge Database Schema
@@ -218,6 +224,9 @@ URL saved to profiles table
 | portfolio_url       | text        |                                              |
 | work_authorization  | text        | citizen / permanent_resident / visa_required |
 | resume_pdf_url      | text        | InsForge Storage URL of current resume       |
+| resume_pdf_key      | text        | InsForge Storage object key for replacement/deletion |
+| completion_percentage | integer   | Derived profile completion percentage (0–100) |
+| missing_fields      | text[]      | Required profile fields still missing        |
 | is_complete         | boolean     | True when all required fields filled         |
 | created_at          | timestamptz |                                              |
 | updated_at          | timestamptz |                                              |
@@ -422,6 +431,12 @@ await stagehand.close();
 
 Rules the AI agent must never violate:
 
+- Before implementing every feature, audit all server-side calls that read
+  authentication, cookies, headers, current time, or other request-scoped data.
+  In Next.js 16 Cache Components, call `await connection()` before those reads
+  unless the value is deliberately cached or moved to the client. Re-run the
+  route build/check after each feature so blocking-prerender errors are caught
+  before visual or backend work continues.
 - API routes contain no UI logic. Components contain no DB logic.
 - Agent code in `/agent` never imports from `/components` or `/actions`.
 - Server Actions never call agent functions. Agent functions are only called from API routes.

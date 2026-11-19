@@ -1,42 +1,47 @@
-# Memory — Foundation Database and Authentication
+# Memory - Dashboard and AI Hardening
 
-Last updated: 2026-11-16 17:02:47 +05:30
+Last updated: 2026-11-20 00:28:39 +05:30
 
 ## What was built
 
-- Fixed Next.js 16 Cache Components prerendering by moving the authenticated PostHog lookup behind Suspense in `app/layout.tsx` and `components/layout/AuthenticatedPostHog.tsx`.
-- Implemented Feature 04 database infrastructure with `migrations/20261115194605_foundation-schema.sql`.
-- Applied the `profiles`, `agent_runs`, `jobs`, and `agent_logs` schema, indexes, and owner-scoped RLS policies to InsForge.
-- Created the private `resumes` storage bucket.
-- Updated `context/progress-tracker.md`, `context/build-plan.md`, and `context/architecture.md` to match the implemented scope.
+- Completed Phase 5 Feature 15: the dashboard stat cards now derive real values from owner-scoped InsForge `jobs` rows.
+- Updated `app/dashboard/page.tsx` to query `match_score`, `company_research`, and `found_at` for the authenticated user.
+- Updated `components/dashboard/StatsBar.tsx` to remove mock fallback values and mock trend percentages.
+- Fixed malformed job detail IDs in `app/find-jobs/[id]/page.tsx` and invalid research IDs in `app/api/agent/research/route.ts`.
+- Updated AI model handling and quota resilience:
+  - Retired `gemini-2.5-pro` overrides are ignored in matcher, extraction, and resume helpers.
+  - Adzuna job scoring now runs sequentially with pacing to reduce Gemini free-tier quota exhaustion.
+- Filtered company research dossier sources to valid HTTP(S) URLs before rendering outbound links.
+- Updated `context/ui-registry.md` and `context/progress-tracker.md`.
 
 ## Decisions made
 
-- Only schema fields explicitly defined in the architecture are implemented; undefined tailored fields were not invented.
-- Profile rows are created later by authenticated profile-save logic rather than an auth trigger.
-- RLS allows owner-scoped select, insert, and update; delete policies are intentionally omitted.
-- Resume files use the private `resumes/{user_id}/resume.pdf` path.
-- OAuth redirect configuration has been completed for the configured environments.
+- Dashboard metrics are calculated server-side from the authenticated user's `jobs` rows.
+- Invalid UUID route segments use the existing "Job Not Found" experience instead of reaching PostgreSQL.
+- Company research remains graceful: malformed or inaccessible sources are not displayed as internal routes.
+- Retired Gemini model names are handled centrally by the existing model-selection functions.
 
 ## Problems solved
 
-- Resolved the blocking `Date.now()`/`getCurrentUser()` prerender error caused by reading the InsForge session in the root layout.
-- Avoided exposing or persisting the user-provided backend credential; secure InsForge device authentication was used instead.
-- Clarified the build-plan/architecture mismatch around undefined tailored job fields.
+- Malformed IDs such as job titles or dossier text no longer trigger PostgreSQL invalid UUID syntax errors.
+- Retired primary Gemini model names no longer remain the effective primary model.
+- Parallel job scoring was replaced with paced sequential scoring to avoid Gemini free-tier request bursts.
+- Bogus dossier source strings no longer render as `<a href>` links.
 
 ## Current state
 
-- `npm run lint` and `npm run build` pass.
-- Feature 04 is complete and the backend schema/storage setup is applied.
-- OAuth redirects are configured; Google and GitHub end-to-end testing remains to be verified.
-- The non-blocking PostHog Edge-runtime warning from `instrumentation.ts` remains.
-- No application data has been inserted yet.
+- Feature 15 is complete.
+- The dashboard uses real InsForge stats for the current user.
+- `npm run lint`, `npx tsc --noEmit`, and `npx next build --webpack` pass.
+- The project has 19 routes.
+- The remaining build-plan dashboard work is Feature 16 (Recent Activity — Real Data) and Feature 17 (Analytics Charts — PostHog Data).
 
 ## Next session starts with
 
-Verify Google and GitHub OAuth end to end using the configured callback URLs, then finish Feature 03 PostHog event verification.
+- Continue Phase 5 with Feature 16: query current-user `agent_runs` and researched `jobs`, merge and sort by timestamp, then replace mock `RecentActivity` data.
+- Then implement Feature 17: PostHog-backed dashboard charts.
 
 ## Open questions
 
-- Authenticated RLS behavior still needs testing with a real user session.
-- Feature 05 profile UI is next, followed by Feature 06 profile persistence and resume upload.
+- Gemini free-tier quotas remain dependent on account quota and may still require retry timing or a paid/provider fallback.
+- No live end-to-end browser verification was recorded for the latest AI or malformed-ID fixes.

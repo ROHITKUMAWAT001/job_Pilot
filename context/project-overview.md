@@ -46,8 +46,9 @@ Full width layout on all pages. No sidebar.
 ### Homepage
 
 - Hero section
-- Logged in users → redirect to dashboard
-- Logged out users → redirect to login
+- Public landing page for signed-in and signed-out users
+- Logo navigation always opens the landing page
+- Signed-in landing CTAs link to dashboard and find-jobs; signed-out CTAs link to login
 
 ### Onboarding
 

@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  serverExternalPackages: [
+    "pdf-parse",
+    "pdfjs-dist",
+    "@react-pdf/renderer",
+    "@browserbasehq/stagehand",
+    "@browserbasehq/sdk",
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
